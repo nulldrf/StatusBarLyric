@@ -11,6 +11,7 @@
         <package android:name="com.android.systemui" />
         <package android:name="cn.lyric.getter" />
         <package android:name="com.hchen.superlyric" />
+        <package android:name="com.hchen.superlyricx" />
     </queries>
 
     <application

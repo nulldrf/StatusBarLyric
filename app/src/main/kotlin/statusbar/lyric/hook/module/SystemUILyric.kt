@@ -64,6 +64,7 @@ import androidx.core.graphics.toColorInt
 import androidx.core.util.Consumer
 import com.hchen.superlyricapi.LyricListener
 import com.hchen.superlyricapi.LyricView
+import com.hchen.superlyricapi.SessionSnapshot
 import com.hchen.superlyricapi.SuperLyric
 import com.hchen.superlyricapi.model.Stop
 import io.github.kyuubiran.ezxhelper.core.finder.ConstructorFinder.`-Static`.constructorFinder
@@ -705,47 +706,71 @@ class SystemUILyric : BaseHook() {
                         handleStopEvent("")
                         return
                     }
-                    if (SuperLyric.isAvailable()) {
-                        superLyricExecutor.execute {
-                            val latest = runCatching { SuperLyric.receiver().latest() }.getOrNull()
+                    superLyricExecutor.execute {
+                        val status = runCatching { SuperLyric.status() }.getOrDefault(SuperLyric.ServiceStatus.UNAVAILABLE)
+                        if (status == SuperLyric.ServiceStatus.UNAVAILABLE || status == SuperLyric.ServiceStatus.DENIED) {
                             post {
                                 if (!isMusicPlaying) return@post
-                                if (latest != null &&
-                                    latest.state != com.hchen.superlyricapi.model.PlaybackState.PAUSED &&
-                                    latest.state != com.hchen.superlyricapi.model.PlaybackState.STOPPED &&
-                                    isSystemAudioPlaying()
-                                ) {
-                                    // Never unbind/rebind while screen is locked (hiding is expected on lockscreen
-                                    // and unbinding clears SuperLyricApi's LyricCache!).
-                                    if (isActuallyScreenLocked()) {
-                                        removeMessages(timeoutRestore)
-                                        sendEmptyMessageDelayed(timeoutRestore, 15000L)
-                                        return@post
-                                    }
-                                    val doc = latest.lyric
-                                    val line = latest.line ?: doc.lines.firstOrNull()
-                                    val latestText = line?.text.orEmpty().ifEmpty { doc.title }
-                                    val diverged = latestText.isNotEmpty() && latestText != lastLyric
-                                    val hiddenUnexpectedly = isHiding || (isReady && lyricLayout.visibility != View.VISIBLE)
-                                    if (diverged || hiddenUnexpectedly) {
-                                        "SuperLyric state check on unlocked screen (diverged=$diverged, hidden=$hiddenUnexpectedly)".log()
-                                        if (diverged) {
-                                            ensureSuperLyricRegistered(pullLatest = true, retriesLeft = 3, forceRebind = true)
+                                "Timeout restore (status=$status)".log()
+                                handleStopEvent("")
+                            }
+                            return@execute
+                        }
+                        val receiver = SuperLyric.receiver()
+                        val stillRegistered = runCatching { receiver.isRegistered(superLyricV4Listener) }.getOrDefault(true)
+                        val snapshot = runCatching { receiver.latest() }.getOrElse { SessionSnapshot.Unavailable }
+                        post {
+                            if (!isMusicPlaying) return@post
+                            when (snapshot) {
+                                is SessionSnapshot.Active -> {
+                                    val latest = snapshot.view
+                                    if (latest.state != com.hchen.superlyricapi.model.PlaybackState.PAUSED &&
+                                        latest.state != com.hchen.superlyricapi.model.PlaybackState.STOPPED &&
+                                        isSystemAudioPlaying()
+                                    ) {
+                                        // Never unbind/rebind while screen is locked (hiding is expected on lockscreen
+                                        // and unbinding clears SuperLyricApi's LyricCache!).
+                                        if (isActuallyScreenLocked()) {
+                                            removeMessages(timeoutRestore)
+                                            sendEmptyMessageDelayed(timeoutRestore, 15000L)
+                                            return@post
                                         }
-                                        applySuperLyricView(latest)
+                                        val doc = latest.lyric
+                                        val line = latest.line ?: doc.lines.firstOrNull()
+                                        val latestText = line?.text.orEmpty().ifEmpty { doc.title }
+                                        val diverged = latestText.isNotEmpty() && latestText != lastLyric
+                                        val hiddenUnexpectedly = isHiding || (isReady && lyricLayout.visibility != View.VISIBLE)
+                                        if (!stillRegistered || diverged || hiddenUnexpectedly) {
+                                            "SuperLyric state check on unlocked screen (registered=$stillRegistered, diverged=$diverged, hidden=$hiddenUnexpectedly)".log()
+                                            if (!stillRegistered || diverged) {
+                                                ensureSuperLyricRegistered(
+                                                    pullLatest = true,
+                                                    retriesLeft = 3,
+                                                    forceRebind = stillRegistered && diverged
+                                                )
+                                            }
+                                            applySuperLyricView(latest)
+                                        } else {
+                                            removeMessages(timeoutRestore)
+                                            sendEmptyMessageDelayed(timeoutRestore, 15000L)
+                                        }
                                     } else {
-                                        removeMessages(timeoutRestore)
-                                        sendEmptyMessageDelayed(timeoutRestore, 15000L)
+                                        "Timeout restore".log()
+                                        handleStopEvent("")
                                     }
-                                } else {
-                                    "Timeout restore".log()
+                                }
+
+                                is SessionSnapshot.Ended -> {
+                                    "Timeout restore (session ended: ${snapshot.stop.reason})".log()
+                                    handleStopEvent(snapshot.stop.publisher.orEmpty())
+                                }
+
+                                SessionSnapshot.Idle, SessionSnapshot.Unavailable -> {
+                                    "Timeout restore ($snapshot)".log()
                                     handleStopEvent("")
                                 }
                             }
                         }
-                    } else {
-                        "Timeout restore".log()
-                        handleStopEvent("")
                     }
                 }
             }
@@ -871,6 +896,8 @@ class SystemUILyric : BaseHook() {
         val publisher = view.publisher.orEmpty()
         val songKey = "$publisher|${doc.id.ifEmpty { "${doc.title}|${doc.artist}" }}"
 
+        val currentPosMs = view.positionAt()
+
         // Mid-line playback speed or position sync for the exact same displayed line:
         // only short-circuit when lyricLayout is actually visible and attached to targetView.
         val isSameLineSync = isReady && !isHiding && isMusicPlaying &&
@@ -883,11 +910,11 @@ class SystemUILyric : BaseHook() {
             inactiveAudioChecks = 0
             lastTimingContext = lastTimingContext.copy(
                 playbackSpeed = view.speed,
-                positionMs = view.position
+                positionMs = currentPosMs
             )
             if (config.dynamicLyricSpeed) {
                 goMainThread {
-                    lyricView.syncPlaybackPosition(view.position, view.speed)
+                    lyricView.syncPlaybackPosition(currentPosMs, view.speed)
                 }
             }
             val timeoutMs = maxOf(15000L, delayMs.toLong() + 5000L)
@@ -899,7 +926,7 @@ class SystemUILyric : BaseHook() {
         val timing = LyricTimingContext(
             songKey = songKey,
             playbackSpeed = view.speed,
-            positionMs = view.position,
+            positionMs = currentPosMs,
             lineIndex = view.index,
             lineStartMs = lineStart,
             lineEndMs = lineEnd,
@@ -1013,12 +1040,16 @@ class SystemUILyric : BaseHook() {
                 }
                 val result = receiver.register(superLyricV4Listener)
                 statusbar.lyric.hook.MainHook.logAlways(
-                    "SuperLyric v4 receiver register result=$result, forceRebind=$forceRebind, available=${SuperLyric.isAvailable()}, serverApi=${SuperLyric.serverApiVersion()}"
+                    "SuperLyric receiver register result=$result, forceRebind=$forceRebind, status=${SuperLyric.status()}, serverApi=${SuperLyric.serverApiVersion()}"
                 )
-                if (result == com.hchen.superlyricapi.Receiver.RegisterResult.OK) {
+                val accepted = result == com.hchen.superlyricapi.Receiver.RegisterResult.OK ||
+                    result == com.hchen.superlyricapi.Receiver.RegisterResult.UNCONFIRMED
+                if (accepted) {
                     if (pullLatest) {
-                        receiver.latest()?.let { latestView ->
-                            handler.post { applySuperLyricView(latestView) }
+                        when (val snapshot = receiver.latest()) {
+                            is SessionSnapshot.Active -> handler.post { applySuperLyricView(snapshot.view) }
+                            is SessionSnapshot.Ended -> handler.post { handleStopEvent(snapshot.stop.publisher.orEmpty()) }
+                            SessionSnapshot.Idle, SessionSnapshot.Unavailable -> Unit
                         }
                     }
                 } else if (retriesLeft > 0) {
@@ -1027,7 +1058,7 @@ class SystemUILyric : BaseHook() {
                     }, 2000L)
                 }
             }.onFailure {
-                statusbar.lyric.hook.MainHook.logAlways("SuperLyric v4 receiver register failed", it)
+                statusbar.lyric.hook.MainHook.logAlways("SuperLyric receiver register failed", it)
                 if (retriesLeft > 0) {
                     handler.postDelayed({
                         ensureSuperLyricRegistered(pullLatest = true, retriesLeft = retriesLeft - 1)

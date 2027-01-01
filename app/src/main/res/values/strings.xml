@@ -9,7 +9,7 @@
     <string name="module_fifth">Floating Title</string>
     <string name="module_sixth">Animation Settings</string>
     <string name="menu_page">Menu</string>
-    <string name="super_lyric_tip" translatable="false">SuperLyric</string>
+    <string name="super_lyric_tip" translatable="false">SuperLyricX</string>
     <string name="click_to_install">Tap to install the latest version</string>
     <string name="show_logcat">Enable Debug Logs</string>
     <string name="show_launcher_icon">Show Launcher Icon</string>
