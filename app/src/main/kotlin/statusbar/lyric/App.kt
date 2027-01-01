@@ -23,6 +23,7 @@
 package statusbar.lyric
 
 import android.content.res.Configuration
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
@@ -198,7 +199,7 @@ fun BlurredTopBar(
                 )
             )
         } else {
-            Modifier
+            Modifier.background(surfaceColor)
         }
     ) {
         content()
