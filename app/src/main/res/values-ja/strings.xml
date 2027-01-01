@@ -12,6 +12,7 @@
     <string name="click_to_install">タップして最新バージョンをインストール</string>
     <string name="show_logcat">デバッグログを有効化</string>
     <string name="show_launcher_icon">ランチャーアイコンを表示</string>
+    <string name="enable_ui_blur">UI ブラー効果</string>
     <string name="module_extend">このページの設定を変更した後は、システム UI と音楽プレーヤーを再起動してください。</string>
     <string name="xposed_tips">歌詞が表示されない場合は、システム UI と音楽プレーヤーを再起動してください。</string>
     <string name="cancel">キャンセル</string>

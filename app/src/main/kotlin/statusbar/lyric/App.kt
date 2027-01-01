@@ -23,6 +23,7 @@
 package statusbar.lyric
 
 import android.content.res.Configuration
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
@@ -34,8 +35,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -68,7 +73,6 @@ import top.yukonga.miuix.kmp.basic.VerticalDivider
 import top.yukonga.miuix.kmp.blur.BlendColorEntry
 import top.yukonga.miuix.kmp.blur.BlurDefaults
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
-import top.yukonga.miuix.kmp.blur.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.blur.textureBlur
 import top.yukonga.miuix.kmp.nav.core.NavBackStack
@@ -163,15 +167,14 @@ class AppNavigator(val backStack: NavBackStack) {
     }
 }
 
+val LocalUiBlurEnabled = compositionLocalOf<MutableState<Boolean>> { mutableStateOf(true) }
+
 @Composable
 fun rememberBlurBackdrop(): LayerBackdrop? {
     if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU) return null
-    if (!isRuntimeShaderSupported()) return null
+    if (!LocalUiBlurEnabled.current.value) return null
     val surfaceColor = MiuixTheme.colorScheme.surface
-    return rememberLayerBackdrop {
-        drawRect(surfaceColor)
-        drawContent()
-    }
+    return rememberLayerBackdrop(backgroundColor = surfaceColor)
 }
 
 @Composable
@@ -196,7 +199,7 @@ fun BlurredTopBar(
                 )
             )
         } else {
-            Modifier
+            Modifier.background(surfaceColor)
         }
     ) {
         content()
@@ -210,15 +213,18 @@ fun App() {
     val backStack = rememberNavBackStack<Route>(Route.HomePage)
     val navigator = remember(backStack) { AppNavigator(backStack) }
     val currentRoute = navigator.currentRoute
+    val uiBlurEnabled = remember { mutableStateOf(config.enableUiBlur) }
 
-    AppTheme {
-        Scaffold {
-            BoxWithConstraints {
-                if (isLandscape || maxWidth > 768.dp) {
-                    val windowWidthPx = with(LocalDensity.current) { maxWidth.toPx() }
-                    LandscapeLayout(navigator, currentRoute, windowWidthPx)
-                } else {
-                    PortraitLayout(navigator, currentRoute)
+    CompositionLocalProvider(LocalUiBlurEnabled provides uiBlurEnabled) {
+        AppTheme {
+            Scaffold {
+                BoxWithConstraints {
+                    if (isLandscape || maxWidth > 768.dp) {
+                        val windowWidthPx = with(LocalDensity.current) { maxWidth.toPx() }
+                        LandscapeLayout(navigator, currentRoute, windowWidthPx)
+                    } else {
+                        PortraitLayout(navigator, currentRoute)
+                    }
                 }
             }
         }

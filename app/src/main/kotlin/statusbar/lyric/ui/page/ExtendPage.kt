@@ -76,12 +76,13 @@ import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.basic.rememberTopAppBarState
 import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Back
+import top.yukonga.miuix.kmp.icon.symbol.Back
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
@@ -144,7 +145,7 @@ fun ExtendPage(
                             }
                         ) {
                             Icon(
-                                imageVector = MiuixIcons.Back,
+                                painter = rememberSymbolPainter(MiuixIcons.Symbol.Back),
                                 contentDescription = "Back",
                                 tint = MiuixTheme.colorScheme.onBackground
                             )
@@ -182,10 +183,11 @@ fun ExtendPage(
                             .padding(horizontal = 12.dp)
                             .padding(bottom = 12.dp)
                     ) {
-                        OverlayDropdownPreference(
+                        GlassDropdownPreference(
                             title = stringResource(R.string.view_location),
                             items = viewLocationOptions,
                             selectedIndex = viewLocationSelectedOption.intValue,
+                            backdrop = backdrop,
                             onSelectedIndexChange = { newOption ->
                                 viewLocationSelectedOption.intValue = newOption
                                 config.viewLocation = newOption
@@ -350,10 +352,11 @@ fun ExtendPage(
                                     },
                                     holdDownState = showTitleStrokeColorDialog.value
                                 )
-                                OverlayDropdownPreference(
+                                GlassDropdownPreference(
                                     title = stringResource(R.string.title_gravity),
                                     items = titleGravityOptions,
                                     selectedIndex = titleGravitySelectedOption.intValue,
+                                    backdrop = backdrop,
                                     onSelectedIndexChange = { newOption ->
                                         titleGravitySelectedOption.intValue = newOption
                                         config.titleGravity = newOption

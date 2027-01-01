@@ -74,9 +74,10 @@ import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.basic.rememberTopAppBarState
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Settings
+import top.yukonga.miuix.kmp.icon.symbol.Settings
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
@@ -122,7 +123,7 @@ fun HomePage(
                             holdDownState = currentRoute == "MenuPage"
                         ) {
                             Icon(
-                                imageVector = MiuixIcons.Settings,
+                                painter = rememberSymbolPainter(MiuixIcons.Symbol.Settings),
                                 contentDescription = "Menu",
                                 tint = MiuixTheme.colorScheme.onBackground.copy(alpha = 0.8f)
                             )
@@ -329,7 +330,7 @@ fun HomePage(
 
 @Composable
 fun ShowSuperLyric() {
-    val openSuperLyricUrl = { ActivityTools.openUrl("https://github.com/HChenX/SuperLyric/releases") }
+    val openSuperLyricUrl = { ActivityTools.openUrl("https://github.com/HChenX/SuperLyricX/releases/latest") }
     ArrowPreference(
         title = stringResource(R.string.super_lyric_tip),
         titleColor = BasicComponentColors(

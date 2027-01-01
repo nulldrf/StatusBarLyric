@@ -9,10 +9,11 @@
     <string name="module_fifth">Floating Title</string>
     <string name="module_sixth">Animation Settings</string>
     <string name="menu_page">Menu</string>
-    <string name="super_lyric_tip" translatable="false">SuperLyric</string>
+    <string name="super_lyric_tip" translatable="false">SuperLyricX</string>
     <string name="click_to_install">Tap to install the latest version</string>
     <string name="show_logcat">Enable Debug Logs</string>
     <string name="show_launcher_icon">Show Launcher Icon</string>
+    <string name="enable_ui_blur">UI Blur</string>
     <string name="module_extend">Please restart SystemUI and your music player after changing settings on this page.</string>
     <string name="xposed_tips">If lyrics are not displayed, please restart SystemUI and your music player.</string>
     <string name="cancel">Cancel</string>
