@@ -77,11 +77,11 @@ import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.basic.rememberTopAppBarState
 import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Back
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -327,20 +327,22 @@ fun LyricPage(
                             .padding(horizontal = 12.dp)
                             .padding(bottom = 6.dp)
                     ) {
-                        OverlayDropdownPreference(
+                        GlassDropdownPreference(
                             title = stringResource(R.string.lyrics_animation),
                             items = lyricAnimOptions,
                             selectedIndex = lyricAnimSelectedOption.intValue,
+                            backdrop = backdrop,
                             onSelectedIndexChange = { newOption ->
                                 lyricAnimSelectedOption.intValue = newOption
                                 config.lyricAnimation = newOption
                                 changeConfig()
                             },
                         )
-                        OverlayDropdownPreference(
+                        GlassDropdownPreference(
                             title = stringResource(R.string.lyrics_animation_interpolator),
                             items = lyricInterpolatorOptions,
                             selectedIndex = lyricInterpolatorSelectedOption.intValue,
+                            backdrop = backdrop,
                             onSelectedIndexChange = { newOption ->
                                 lyricInterpolatorSelectedOption.intValue = newOption
                                 config.lyricInterpolator = newOption
