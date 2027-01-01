@@ -12,6 +12,7 @@
     <string name="click_to_install">点击安装最新版本</string>
     <string name="show_logcat">输出调试日志</string>
     <string name="show_launcher_icon">显示桌面图标</string>
+    <string name="enable_ui_blur">界面模糊效果</string>
     <string name="module_extend">修改本页设置后，请重启系统界面及音乐播放器</string>
     <string name="xposed_tips">如无法显示歌词，请尝试重启系统界面及音乐播放器</string>
     <string name="cancel">取消</string>

@@ -72,6 +72,13 @@ class Config(
         set(value) {
             config.put("showLauncherIcon", value)
         }
+    var enableUiBlur: Boolean
+        get() {
+            return config.opt("enableUiBlur", true)
+        }
+        set(value) {
+            config.put("enableUiBlur", value)
+        }
     var hideNotificationIcon: Boolean
         get() {
             return config.opt("hideNotificationIcon", false)

@@ -176,6 +176,17 @@ fun MenuPage(
                                     )
                                 }
                             )
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                val uiBlurEnabled = statusbar.lyric.LocalUiBlurEnabled.current
+                                SwitchPreference(
+                                    title = stringResource(R.string.enable_ui_blur),
+                                    checked = uiBlurEnabled.value,
+                                    onCheckedChange = {
+                                        uiBlurEnabled.value = it
+                                        config.enableUiBlur = it
+                                    }
+                                )
+                            }
                             if (!BuildConfig.DEBUG) {
                                 SwitchPreference(
                                     title = stringResource(R.string.show_logcat),
